@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRM System — How Your Data Flows</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<style>
+  /* ── Reset & Base ── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #f7f6f2;
+    --surface:   #ffffff;
+    --border:    #e4e2da;
+    --border2:   #cccac0;
+    --text-1:    #1a1917;
+    --text-2:    #5c5a54;
+    --text-3:    #9c9a92;
+    --accent:    #2f5be8;
+    --accent-lt: #edf0fd;
+    --green:     #1d7a50;
+    --green-lt:  #e6f5ee;
+    --amber:     #a05a0a;
+    --amber-lt:  #fdf3e3;
+    --rose:      #b83030;
+    --rose-lt:   #fdeaea;
+    --purple:    #5b3fb5;
+    --purple-lt: #f0ecff;
+    --teal:      #0a7070;
+    --teal-lt:   #e4f5f5;
+    --font-head: 'DM Serif Display', Georgia, serif;
+    --font-body: 'DM Sans', 'Segoe UI', sans-serif;
+    --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+    --radius:    10px;
+    --radius-lg: 16px;
+    --shadow:    0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
+    --shadow-md: 0 2px 8px rgba(0,0,0,0.08), 0 8px 24px rgba(0,0,0,0.06);
+  }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text-1);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Serif+Display&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  /* ── Layout ── */
+  .page-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 40px 48px 36px;
+    position: relative;
+    overflow: hidden;
+  }
+  .page-header::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(47,91,232,0.07) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .page-header::after {
+    content: '';
+    position: absolute;
+    bottom: -40px; left: 20%;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(29,122,80,0.06) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .badge-row { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .badge {
+    font-size: 11px; font-weight: 500; letter-spacing: 0.04em;
+    padding: 4px 10px; border-radius: 20px; border: 1px solid transparent;
+  }
+  .badge-blue   { background: var(--accent-lt);  color: var(--accent);  border-color: #c5cff9; }
+  .badge-green  { background: var(--green-lt);   color: var(--green);   border-color: #b5dfc9; }
+  .badge-amber  { background: var(--amber-lt);   color: var(--amber);   border-color: #f0d49a; }
+  .badge-purple { background: var(--purple-lt);  color: var(--purple);  border-color: #d4c9f7; }
+
+  h1 {
+    font-family: var(--font-head);
+    font-size: 34px;
+    font-weight: 400;
+    color: var(--text-1);
+    margin-bottom: 10px;
+    line-height: 1.2;
+  }
+  .subtitle {
+    font-size: 16px;
+    color: var(--text-2);
+    max-width: 620px;
+    line-height: 1.6;
+  }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 40px 32px 80px; }
+
+  /* ── Section headers ── */
+  .section {
+    margin-bottom: 48px;
+  }
+  .section-label {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 20px;
+  }
+  .section-num {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600;
+    flex-shrink: 0;
+  }
+  .section-num.blue   { background: var(--accent-lt);  color: var(--accent); }
+  .section-num.green  { background: var(--green-lt);   color: var(--green); }
+  .section-num.amber  { background: var(--amber-lt);   color: var(--amber); }
+  .section-num.purple { background: var(--purple-lt);  color: var(--purple); }
+  .section-num.teal   { background: var(--teal-lt);    color: var(--teal); }
+  .section-num.rose   { background: var(--rose-lt);    color: var(--rose); }
+
+  .section-title-wrap h2 {
+    font-size: 20px; font-weight: 600; margin-bottom: 3px;
+  }
+  .section-title-wrap p {
+    font-size: 13px; color: var(--text-3);
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px 32px;
+    box-shadow: var(--shadow);
+  }
+  .card + .card { margin-top: 16px; }
+
+  /* ── Journey Steps (client view) ── */
+  .journey-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
+  }
+  .journey-step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 18px;
+    position: relative;
+    transition: box-shadow 0.2s, border-color 0.2s;
+  }
+  .journey-step:hover {
+    box-shadow: var(--shadow-md);
+    border-color: var(--border2);
+  }
+  .step-icon {
+    font-size: 24px;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .step-number {
+    position: absolute;
+    top: 14px; right: 16px;
+    font-size: 11px; font-weight: 600;
+    color: var(--text-3);
+    font-family: var(--font-mono);
+  }
+  .step-title {
+    font-size: 14px; font-weight: 600; margin-bottom: 5px;
+  }
+  .step-desc {
+    font-size: 12px; color: var(--text-2); line-height: 1.5;
+  }
+  .step-arrow {
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-3); font-size: 18px;
+    padding-top: 16px;
+  }
+
+  /* ── Mermaid container ── */
+  .mermaid-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 28px 20px;
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+  }
+  .mermaid-wrap .mermaid {
+    min-width: 600px;
+  }
+
+  /* ── Two column ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 700px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* ── Info box ── */
+  .info-box {
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font-size: 13px;
+    line-height: 1.6;
+    border-left: 3px solid;
+    margin-bottom: 16px;
+  }
+  .info-box.blue   { background: var(--accent-lt);  border-color: var(--accent);  color: #1a2f7a; }
+  .info-box.green  { background: var(--green-lt);   border-color: var(--green);   color: #0d4430; }
+  .info-box.amber  { background: var(--amber-lt);   border-color: var(--amber);   color: #5a3000; }
+  .info-box.purple { background: var(--purple-lt);  border-color: var(--purple);  color: #30207a; }
+
+  /* ── Legend ── */
+  .legend {
+    display: flex; gap: 20px; flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .legend-item {
+    display: flex; align-items: center; gap: 7px;
+    font-size: 12px; color: var(--text-2);
+  }
+  .legend-dot {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    border: none; border-top: 1px solid var(--border);
+    margin: 40px 0;
+  }
+
+  /* ── Table ── */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th {
+    text-align: left; padding: 10px 14px;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+    font-weight: 600; font-size: 11px; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--text-2);
+  }
+  .data-table td {
+    padding: 10px 14px; border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--bg); }
+  .mono { font-family: var(--font-mono); font-size: 11px; color: var(--purple); background: var(--purple-lt); padding: 2px 5px; border-radius: 3px; }
+
+  /* ── Footer ── */
+  .page-footer {
+    text-align: center; padding: 32px;
+    font-size: 12px; color: var(--text-3);
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  /* ── Mermaid theme overrides ── */
+  .mermaid svg { max-width: 100%; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="page-header">
+  <div class="badge-row">
+    <span class="badge badge-blue">CRM System</span>
+    <span class="badge badge-green">Inventory Management</span>
+    <span class="badge badge-amber">Customer Management</span>
+    <span class="badge badge-purple">Internal Reference</span>
+  </div>
+  <h1>How Your Business Data Flows</h1>
+  <p class="subtitle">
+    A plain-English guide to how every piece of information moves through your system —
+    from the moment a product arrives at your warehouse, all the way to a customer invoice and payment.
+  </p>
+</div>
+
+<div class="container">
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!-- SECTION 1: THE BIG PICTURE (CLIENT VIEW) -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-label">
+      <div class="section-num blue">1</div>
+      <div class="section-title-wrap">
+        <h2>The Big Picture — What This System Does</h2>
+        <p>Simple English. No tech jargon.</p>
+      </div>
+    </div>
+
+    <div class="info-box blue">
+      Think of this system like a <strong>digital office</strong>. Every time something happens in your business —
+      a product arrives, a sale is made, a salary is paid — the system records it, links everything together,
+      and always gives you an accurate picture of what you have and what you're owed.
+    </div>
+
+    <div class="journey-grid">
+      <div class="journey-step">
+        <span class="step-number">01</span>
+        <span class="step-icon">🏭</span>
+        <div class="step-title">Products come in</div>
+        <div class="step-desc">You buy medicines from a supplier. The system records what arrived, how much you paid, and adds them to your stock.</div>
+      </div>
+      <div class="journey-step">
+        <span class="step-number">02</span>
+        <span class="step-icon">📦</span>
+        <div class="step-title">Stock is tracked</div>
+        <div class="step-desc">Every box is counted in real time. The system knows exactly how many boxes are in the warehouse and how many your sales reps are carrying.</div>
+      </div>
+      <div class="journey-step">
+        <span class="step-number">03</span>
+        <span class="step-icon">🤝</span>
+        <div class="step-title">Sales rep visits a customer</div>
+        <div class="step-desc">Your MR sells products and creates an invoice. The system deducts stock and records what the customer owes.</div>
+      </div>
+      <div class="journey-step">
+        <span class="step-number">04</span>
+        <span class="step-icon">💵</span>
+        <div class="step-title">Customer pays</div>
+        <div class="step-desc">Payment is recorded, the outstanding balance drops to zero, and money is tracked in your cash or bank account.</div>
+      </div>
+      <div class="journey-step">
+        <span class="step-number">05</span>
+        <span class="step-icon">👥</span>
+        <div class="step-title">Staff are managed</div>
+        <div class="step-desc">Leaves, attendance, and salaries are all handled here. When salaries are paid, it's automatically recorded as an expense.</div>
+      </div>
+      <div class="journey-step">
+        <span class="step-number">06</span>
+        <span class="step-icon">📊</span>
+        <div class="step-title">You see the full picture</div>
+        <div class="step-desc">Reports show your profit, outstanding payments, which products are selling, and which customers haven't paid — all in one place.</div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!-- SECTION 2: MASTER DATA FLOW (FULL MERMAID) -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-label">
+      <div class="section-num green">2</div>
+      <div class="section-title-wrap">
+        <h2>Full System Data Flow</h2>
+        <p>How every module connects — useful for both client and developer</p>
+      </div>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#2f5be8"></div> User actions (what you do)</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#1d7a50"></div> Core records created</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#a05a0a"></div> Financial records</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#5b3fb5"></div> Reports & outputs</div>
+    </div>
+
+    <div class="mermaid-wrap">
+      <div class="mermaid">
+flowchart TD
+    classDef action  fill:#edf0fd,stroke:#2f5be8,color:#1a2f7a,font-weight:600
+    classDef record  fill:#e6f5ee,stroke:#1d7a50,color:#0d4430,font-weight:600
+    classDef money   fill:#fdf3e3,stroke:#a05a0a,color:#5a3000,font-weight:600
+    classDef report  fill:#f0ecff,stroke:#5b3fb5,color:#30207a,font-weight:600
+    classDef person  fill:#fff3e0,stroke:#e65100,color:#bf360c,font-weight:600
+    classDef neutral fill:#f7f6f2,stroke:#9c9a92,color:#1a1917
+
+    %% ── PEOPLE ──────────────────────────
+    Admin(["👤 Admin / Manager"]):::person
+    MR(["🧑 Sales Rep (MR)"]):::person
+    Customer(["🏥 Customer"]):::person
+    Supplier(["🏭 Supplier"]):::person
+
+    %% ── SETUP ────────────────────────────
+    Supplier -->|"Supplies products"| AddProduct["Add Product\nto Catalog"]:::action
+    Admin -->|"Registers"| AddProduct
+    Admin -->|"Adds"| AddCustomer["Add Customer\nProfile"]:::action
+    Admin -->|"Adds"| AddStaff["Add Staff / MR\nProfile"]:::action
+    AddProduct --> ProductDB[("Product\nCatalog")]:::record
+    AddCustomer --> CustomerDB[("Customer\nDatabase")]:::record
+    AddStaff --> StaffDB[("Staff\nDatabase")]:::record
+
+    %% ── PURCHASE FLOW ────────────────────
+    Supplier -->|"Delivers goods"| Purchase["Record Purchase\nInvoice"]:::action
+    Purchase --> PurchaseDB[("Purchase\nInventory")]:::record
+    PurchaseDB -->|"Adds boxes to stock"| StockDB[("Warehouse Stock\nReportInHand")]:::record
+    PurchaseDB -->|"Creates payment record"| TxnDB[("Transaction\nLedger")]:::money
+
+    %% ── STOCK DISTRIBUTION ───────────────
+    Admin -->|"Sends stock\nto sales rep"| StockTransfer["Transfer Stock\nto MR"]:::action
+    StockDB -->|"Deducts from warehouse"| StockTransfer
+    StockTransfer --> MRStock[("MR Carry\nStock")]:::record
+    MRStock --> MR
+
+    %% ── SALE FLOW ────────────────────────
+    MR -->|"Visits & sells"| CreateSale["Create Sale\nInvoice"]:::action
+    Customer --> CreateSale
+    CreateSale --> SaleDB[("Sale Summary\nInvoice")]:::record
+    SaleDB -->|"Deducts boxes"| StockDB
+    SaleDB -->|"Records amount owed"| OutstandingDB[("Outstanding\nPayments")]:::money
+
+    %% ── PAYMENT FLOW ─────────────────────
+    Customer -->|"Pays later"| RecordPayment["Record Payment\nCollected"]:::action
+    MR -->|"Collects cash"| RecordPayment
+    RecordPayment --> TxnDB
+    RecordPayment -->|"Reduces balance"| OutstandingDB
+
+    %% ── RETURN FLOW ──────────────────────
+    Customer -->|"Returns goods"| SaleReturn["Process Sale\nReturn"]:::action
+    SaleReturn -->|"Adds stock back"| StockDB
+    SaleReturn -->|"Adjusts invoice"| SaleDB
+
+    %% ── EXPENSE FLOW ─────────────────────
+    Admin -->|"Records bills"| AddExpense["Add Business\nExpense"]:::action
+    AddExpense --> ExpenseDB[("Expense\nRecords")]:::money
+    ExpenseDB --> TxnDB
+
+    %% ── PAYROLL FLOW ─────────────────────
+    Admin -->|"End of month"| RunPayroll["Process\nPayroll"]:::action
+    StaffDB --> RunPayroll
+    RunPayroll --> PayrollDB[("Payroll\nRecords")]:::money
+    PayrollDB -->|"Salary payment"| TxnDB
+
+    %% ── REPORTS ──────────────────────────
+    SaleDB      -->|"feeds"| Reports
+    StockDB     -->|"feeds"| Reports
+    TxnDB       -->|"feeds"| Reports
+    OutstandingDB -->|"feeds"| Reports
+    ExpenseDB   -->|"feeds"| Reports
+    PayrollDB   -->|"feeds"| Reports
+
+    Reports["📊 Reports\nDashboard"]:::report
+    Reports --> PL["Profit &\nLoss Report"]:::report
+    Reports --> StockRep["Stock In\nHand Report"]:::report
+    Reports --> OutRep["Outstanding\nCollections"]:::report
+    Reports --> MRRep["MR-wise\nSales Report"]:::report
+    Reports --> ExpRep["Expense\nReport"]:::report
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!-- SECTION 3: PURCHASE TO STOCK DETAIL -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-label">
+      <div class="section-num amber">3</div>
+      <div class="section-title-wrap">
+        <h2>Purchase → Stock (Step by Step)</h2>
+        <p>What happens when goods arrive from a supplier</p>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="mermaid-wrap">
+        <div class="mermaid">
+flowchart TD
+    classDef action fill:#fdf3e3,stroke:#a05a0a,color:#5a3000
+    classDef record fill:#e6f5ee,stroke:#1d7a50,color:#0d4430
+    classDef auto   fill:#edf0fd,stroke:#2f5be8,color:#1a2f7a,font-style:italic
+
+    A["🚚 Goods arrive\nfrom Supplier"]:::action
+    B["Enter Purchase Invoice\n(invoice no, date, items, qty, price)"]:::action
+    C[("Purchase Inventory\nsaved")]:::record
+    D["System auto-updates\nWarehouse Stock"]:::auto
+    E[("ReportInHand:\ntotalBoxes increases")]:::record
+    F{"Stock level\ncheck"}
+    G["✅ In Stock"]:::record
+    H["⚠️ Low Stock Alert"]:::action
+    I["❌ Out of Stock Alert"]:::action
+
+    A --> B --> C --> D --> E --> F
+    F -->|"plenty"| G
+    F -->|"getting low"| H
+    F -->|"zero"| I
+        </div>
+      </div>
+
+      <div>
+        <div class="info-box amber">
+          <strong>What the client sees:</strong><br>
+          After entering a supplier delivery, stock numbers go up automatically. The system also tracks the cost price (LC) so it can calculate your profit later.
+        </div>
+        <div class="info-box green">
+          <strong>What the developer knows:</strong><br>
+          <span class="mono">PurchaseInventory</span> is saved first. Then <span class="mono">ReportInHand.batches[]</span> gets a new entry with <span class="mono">adjustmentType: "batch"</span>. The pre-save hook recalculates <span class="mono">totalBoxes</span> and <span class="mono">averagePrice</span>.
+        </div>
+        <div class="info-box blue">
+          <strong>Stock status levels:</strong><br>
+          In Stock → Low Stock (below minimum) → Critical (below 30% of minimum) → Out of Stock
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!-- SECTION 4: SALE FLOW DETAIL -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-label">
+      <div class="section-num teal">4</div>
+      <div class="section-title-wrap">
+        <h2>Sale → Payment → Accounts (Step by Step)</h2>
+        <p>The full journey of a customer transaction</p>
+      </div>
+    </div>
+
+    <div class="mermaid-wrap">
+      <div class="mermaid">
+flowchart LR
+    classDef action fill:#e4f5f5,stroke:#0a7070,color:#033333
+    classDef record fill:#e6f5ee,stroke:#1d7a50,color:#0d4430
+    classDef money  fill:#fdf3e3,stroke:#a05a0a,color:#5a3000
+    classDef auto   fill:#edf0fd,stroke:#2f5be8,color:#1a2f7a,font-style:italic
+    classDef warn   fill:#fdeaea,stroke:#b83030,color:#5a0000
+
+    MR["🧑 MR visits\ncustomer"]:::action
+    Invoice["Creates Invoice\n(products, qty,\nprice, credit days)"]:::action
+    SaleDB[("Sale Summary\nsaved")]:::record
+
+    StockDown["Stock auto-deducted\nfrom warehouse"]:::auto
+    Profit["Profit calculated\nautomatically"]:::auto
+
+    PayStatus{"Payment\ntype?"}
+    Cash["💵 Cash Sale"]:::money
+    Credit["📋 Credit Sale\n(customer owes)"]:::money
+    Partial["⚡ Partial Payment"]:::money
+
+    TxnCash["Transaction:\nCash Sale recorded"]:::money
+    Outstanding["Outstanding\nBalance created"]:::money
+
+    DueDate{"Due date\narrives?"}
+    Paid["✅ Customer Pays\nFull Amount"]:::money
+    Overdue["🔴 Overdue!\nAlert raised"]:::warn
+
+    TxnCredit["Transaction:\nCredit Collection\nrecorded"]:::money
+    BalanceZero["Outstanding\nbalance = Zero ✅"]:::record
+
+    MR --> Invoice --> SaleDB
+    SaleDB --> StockDown
+    SaleDB --> Profit
+    SaleDB --> PayStatus
+
+    PayStatus -->|"cash"| Cash --> TxnCash
+    PayStatus -->|"credit"| Credit --> Outstanding --> DueDate
+    PayStatus -->|"partial"| Partial --> Outstanding
+
+    DueDate -->|"yes + paid"| Paid --> TxnCredit --> BalanceZero
+    DueDate -->|"yes + not paid"| Overdue
+      </div>
+    </div>
+
+    <div class="two-col" style="margin-top:16px">
+      <div class="info-box blue">
+        <strong>Payment statuses in the system:</strong><br>
+        Cash → Credit → Partial Paid → Paid → Return → Unpaid
+      </div>
+      <div class="info-box green">
+        <strong>Automatic calculations on every sale:</strong><br>
+        Profit/Loss per product, MR purchase price, total invoice profit — all auto-calculated on save.
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!-- SECTION 5: PAYROLL FLOW -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-label">
+      <div class="section-num purple">5</div>
+      <div class="section-title-wrap">
+        <h2>Staff & Payroll Flow</h2>
+        <p>How salaries connect to expenses and accounts</p>
+      </div>
+    </div>
+
+    <div class="mermaid-wrap">
+      <div class="mermaid">
+flowchart TD
+    classDef action fill:#f0ecff,stroke:#5b3fb5,color:#30207a
+    classDef record fill:#e6f5ee,stroke:#1d7a50,color:#0d4430
+    classDef money  fill:#fdf3e3,stroke:#a05a0a,color:#5a3000
+    classDef auto   fill:#edf0fd,stroke:#2f5be8,color:#1a2f7a,font-style:italic
+
+    Staff[("Staff Database\n(MR, Admin, etc.)")]:::record
+    Attend["Attendance &\nLeave Records"]:::action
+    Payroll["Create Monthly\nPayroll"]:::action
+    Calc["System calculates:\nBasic + Allowances\n- Deductions = Net Salary"]:::auto
+    Approve{"Manager\nApproves?"}
+    PayslipDone["✅ Payroll Approved\n(PR-0001, PR-0002...)"]:::record
+    Payment["Salary Paid\n(Cash / Bank)"]:::money
+    Expense["Auto-creates\nExpense Record"]:::auto
+    Txn["Auto-creates\nTransaction Record"]:::auto
+
+    Staff --> Attend --> Payroll --> Calc --> Approve
+    Approve -->|"yes"| PayslipDone --> Payment --> Expense --> Txn
+    Approve -->|"no"| Payroll
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!-- SECTION 6: DATA TABLES (DEVELOPER REFERENCE) -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-label">
+      <div class="section-num rose">6</div>
+      <div class="section-title-wrap">
+        <h2>Database Collections — Developer Reference</h2>
+        <p>What each table stores and how they link</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Collection</th>
+            <th>What it stores</th>
+            <th>Links to</th>
+            <th>Created when</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Product</strong></td>
+            <td>Name, type, packing, selling price, LC, FOB, active status</td>
+            <td>Referenced by name in PurchaseInventory</td>
+            <td>Admin adds a product to catalog</td>
+          </tr>
+          <tr>
+            <td><strong>Customer</strong></td>
+            <td>Code (00001+), name, business type, zone, province, MR assigned</td>
+            <td><span class="mono">medicalRepId</span> → Staff</td>
+            <td>Admin registers a new customer</td>
+          </tr>
+          <tr>
+            <td><strong>Supplier</strong></td>
+            <td>Name, address, site registration & expiry dates</td>
+            <td>Referenced by name in PurchaseInventory</td>
+            <td>Admin adds a supplier</td>
+          </tr>
+          <tr>
+            <td><strong>Staff</strong></td>
+            <td>MR ID (auto), name, team, contact, email, password (hashed)</td>
+            <td>Referenced in SaleSummary, Payroll, stockInMRHand</td>
+            <td>Admin adds a staff member</td>
+          </tr>
+          <tr>
+            <td><strong>PurchaseInventory</strong></td>
+            <td>Invoice no, supplier name, products[], qty, LC, FOB, expiry dates</td>
+            <td>Triggers update to ReportInHand</td>
+            <td>Purchase recorded from supplier</td>
+          </tr>
+          <tr>
+            <td><strong>ReportInHand</strong></td>
+            <td>Product stock: batches[], totalBoxes, averagePrice, status, pending returns</td>
+            <td>Central stock ledger — read by all stock reports</td>
+            <td>Auto-updated on purchase, sale, return, adjustment</td>
+          </tr>
+          <tr>
+            <td><strong>SaleSummary</strong></td>
+            <td>Invoice no, MR, customer, products[], amounts, paymentStatus, profit</td>
+            <td><span class="mono">mrId</span> → Staff, <span class="mono">customerId</span> → Customer</td>
+            <td>MR creates a sale invoice</td>
+          </tr>
+          <tr>
+            <td><strong>Transaction</strong></td>
+            <td>Type, amount, account, source (Destination), date, payrollId</td>
+            <td><span class="mono">source</span> → Destination, <span class="mono">payrollId</span> → Payroll</td>
+            <td>Every financial event: sale, payment, expense, salary</td>
+          </tr>
+          <tr>
+            <td><strong>Expense</strong></td>
+            <td>Date, category, amount, sourceAccount, MR, payroll link</td>
+            <td><span class="mono">category</span> → ExpenseCategory, <span class="mono">payrollId</span> → Payroll</td>
+            <td>Admin records expense or payroll is paid</td>
+          </tr>
+          <tr>
+            <td><strong>Payroll</strong></td>
+            <td>Code (PR-XXXX), employee, period, salary, allowances, net salary, status</td>
+            <td><span class="mono">employeeId</span> → Staff, <span class="mono">source</span> → Destination</td>
+            <td>Admin runs monthly payroll</td>
+          </tr>
+          <tr>
+            <td><strong>StockTransfer</strong></td>
+            <td>Invoice (ST-XXXX), items[], type (send/receive), source, destination</td>
+            <td><span class="mono">productId</span> → Product</td>
+            <td>Stock moved between warehouse and MR</td>
+          </tr>
+          <tr>
+            <td><strong>stockInMRHand</strong></td>
+            <td>MR name, productsInHand[], quantity, LC per product</td>
+            <td><span class="mono">mrId</span> → Staff</td>
+            <td>Updated when stock is transferred to/from MR</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════════════ -->
+  <!-- SECTION 7: REPORTS OVERVIEW -->
+  <!-- ════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-label">
+      <div class="section-num blue">7</div>
+      <div class="section-title-wrap">
+        <h2>What Reports Are Available</h2>
+        <p>Every report and which data it reads from</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <table class="data-table">
+        <thead>
+          <tr><th>Report Name</th><th>What it tells you</th><th>Data source</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Profit & Loss</strong></td><td>Total revenue, costs, and net profit by period</td><td>SaleSummary</td></tr>
+          <tr><td><strong>Stock In Hand</strong></td><td>Current stock levels for all products</td><td>ReportInHand</td></tr>
+          <tr><td><strong>Expiry Stock Report</strong></td><td>Products expiring soon — take action before it's too late</td><td>ReportInHand.batches</td></tr>
+          <tr><td><strong>Outstanding Collections</strong></td><td>Customers who haven't paid yet, and how overdue they are</td><td>SaleSummary (unpaid)</td></tr>
+          <tr><td><strong>MR-wise Sales</strong></td><td>How much each sales rep has sold</td><td>SaleSummary grouped by mrId</td></tr>
+          <tr><td><strong>MR-wise Outstanding</strong></td><td>Unpaid amounts per sales rep</td><td>SaleSummary grouped by mrId</td></tr>
+          <tr><td><strong>Province/Zone-wise Sale</strong></td><td>Sales performance by geography</td><td>SaleSummary + Customer</td></tr>
+          <tr><td><strong>Payment Reports</strong></td><td>All payments received in a period</td><td>Transaction</td></tr>
+          <tr><td><strong>Daily Reports / Daily Sample</strong></td><td>What happened today — sales, visits, collections</td><td>dailysummary, dailysample</td></tr>
+          <tr><td><strong>Customer Retention Rate</strong></td><td>Which customers keep buying vs. those going quiet</td><td>SaleSummary grouped by customerId</td></tr>
+          <tr><td><strong>New Customer Addition</strong></td><td>How many new customers were added each month</td><td>Customer.createdAt</td></tr>
+          <tr><td><strong>Average Price Per Product</strong></td><td>Weighted average of how much products actually cost you</td><td>ReportInHand.averagePrice</td></tr>
+          <tr><td><strong>Salary / COGS Ratio</strong></td><td>Are your salary costs too high relative to what you're selling?</td><td>Payroll + SaleSummary</td></tr>
+          <tr><td><strong>Operation Cost / Sales Ratio</strong></td><td>Overall operational efficiency</td><td>Expense + SaleSummary</td></tr>
+          <tr><td><strong>Tour Expense / Sales Ratio</strong></td><td>Are MR tour costs justified by the sales they bring?</td><td>Expense (tour type) + SaleSummary</td></tr>
+          <tr><td><strong>Total Expense Report</strong></td><td>All expenses broken down by category</td><td>Expense</td></tr>
+          <tr><td><strong>Remittance Report</strong></td><td>Money transfers between accounts or regions</td><td>Transaction</td></tr>
+          <tr><td><strong>Cash Sales Report</strong></td><td>All cash-only transactions</td><td>Transaction (cash sale type)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="page-footer">
+  CRM System — Data Flow Reference &nbsp;|&nbsp; For internal and client use &nbsp;|&nbsp; All flows based on actual system codebase
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    fontFamily: '"DM Sans", "Segoe UI", sans-serif',
+    fontSize: 13,
+    themeVariables: {
+      primaryColor:        '#e6f5ee',
+      primaryTextColor:    '#0d4430',
+      primaryBorderColor:  '#1d7a50',
+      lineColor:           '#5c5a54',
+      secondaryColor:      '#edf0fd',
+      tertiaryColor:       '#fdf3e3',
+      background:          '#ffffff',
+      mainBkg:             '#e6f5ee',
+      nodeBorder:          '#1d7a50',
+      clusterBkg:          '#f7f6f2',
+      titleColor:          '#1a1917',
+      edgeLabelBackground: '#ffffff',
+    },
+    flowchart: {
+      htmlLabels: true,
+      curve: 'basis',
+      padding: 18,
+    }
+  });
+</script>
+</body>
+</html>
